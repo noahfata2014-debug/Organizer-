@@ -1,0 +1,22 @@
+// Runs on Vercel. Emails the owner when someone asks for Pro and Max updates.
+const OWNER = "file.organizer123@gmail.com";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(405).end();
+  const { email } = req.body || {};
+  if (typeof email !== "string" || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return res.status(400).json({ error: "bad input" });
+  }
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: "File Organizer <onboarding@resend.dev>",
+      to: [OWNER],
+      subject: "Pro and Max updates request",
+      html: `<p>Someone wants updates on Pro and Max.</p><p>Email: ${esc(email)}</p>`
+    })
+  });
+  return res.status(r.ok ? 200 : 502).json({ ok: r.ok });
+};
